@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { ShieldCheck } from "lucide-react-native";
 
 export default function DriverHome() {
   const { user, signOut } = useAuth();
@@ -49,7 +50,7 @@ export default function DriverHome() {
 
         {/* OAU badge */}
         <View className="mt-4 bg-[#002147] border border-[#d4af37]/40 rounded-2xl px-4 py-3 flex-row items-center gap-3">
-          <Text className="text-2xl">🎓</Text>
+          <ShieldCheck size={26} color="#d4af37" />
           <View>
             <Text className="text-[#f5c542] font-semibold text-sm">
               Obafemi Awolowo University

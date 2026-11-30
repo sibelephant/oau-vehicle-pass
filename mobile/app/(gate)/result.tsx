@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { ArrowRight, CircleCheck, CircleX, WifiOff } from "lucide-react-native";
 
 export default function GateResultScreen() {
   const router = useRouter();
@@ -91,12 +92,17 @@ export default function GateResultScreen() {
       >
         {isOffline && (
           <View className="bg-amber-950/80 border border-amber-500/50 rounded-full px-4 py-1.5 flex-row items-center gap-1.5 mb-3">
+            <WifiOff size={15} color="#fbbf24" />
             <Text className="text-amber-400 text-xs font-bold">
-              ⚡ OFFLINE LOCAL CACHE VERIFICATION
+              OFFLINE LOCAL CACHE VERIFICATION
             </Text>
           </View>
         )}
-        <Text style={{ fontSize: 80 }}>{isGranted ? "✅" : "🚫"}</Text>
+        {isGranted ? (
+          <CircleCheck size={72} color="#6ee7b7" strokeWidth={1.7} />
+        ) : (
+          <CircleX size={72} color="#f87171" strokeWidth={1.7} />
+        )}
         <Text
           className={`text-5xl font-black mt-4 tracking-wide ${
             isGranted ? "text-emerald-300" : "text-red-400"
@@ -157,6 +163,8 @@ export default function GateResultScreen() {
                 <Pressable
                   key={d}
                   onPress={() => setOverrideDecision(d)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: overrideDecision === d }}
                   className={`flex-1 py-3 rounded-xl items-center border-2 ${
                     overrideDecision === d
                       ? d === "granted"
@@ -174,7 +182,7 @@ export default function GateResultScreen() {
                         : "text-gray-400"
                     }`}
                   >
-                    {d === "granted" ? "✅ Grant" : "🚫 Deny"}
+                    {d === "granted" ? "Grant" : "Deny"}
                   </Text>
                 </Pressable>
               ))}
@@ -221,9 +229,11 @@ export default function GateResultScreen() {
         {/* Back to scanner */}
         <Pressable
           onPress={() => router.replace("/(gate)/" as never)}
-          className="bg-[#d4af37] rounded-2xl py-4 items-center active:bg-[#b89628] mt-2"
+          accessibilityRole="button"
+          className="bg-[#d4af37] rounded-2xl py-4 items-center justify-center flex-row gap-2 active:bg-[#b89628] mt-2"
         >
-          <Text className="text-[#001633] font-bold text-base">← Next Vehicle</Text>
+          <Text className="text-[#001633] font-bold text-base">Next Vehicle</Text>
+          <ArrowRight size={18} color="#001633" />
         </Pressable>
       </View>
     </ScrollView>

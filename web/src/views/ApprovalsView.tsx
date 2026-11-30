@@ -230,7 +230,7 @@ export const ApprovalsView: React.FC = () => {
                   >
                     {loading
                       ? "Checking pending registrations..."
-                      : "No pending vehicle applications to review! 🎉"}
+                      : "No pending vehicle applications to review."}
                   </td>
                 </tr>
               ) : (

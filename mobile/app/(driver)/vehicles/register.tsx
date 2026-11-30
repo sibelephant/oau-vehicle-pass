@@ -19,6 +19,7 @@ import {
   View,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import { ArrowLeft, Camera, Check } from "lucide-react-native";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -30,11 +31,11 @@ interface DocPhoto {
   base64?: string;
 }
 
-const CATEGORIES: { value: VehicleCategory; label: string; emoji: string }[] = [
-  { value: "staff", label: "Staff", emoji: "👔" },
-  { value: "student", label: "Student", emoji: "🎓" },
-  { value: "visitor", label: "Visitor", emoji: "🤝" },
-  { value: "commercial", label: "Along Bus", emoji: "🚌" },
+const CATEGORIES: { value: VehicleCategory; label: string }[] = [
+  { value: "staff", label: "Staff" },
+  { value: "student", label: "Student" },
+  { value: "visitor", label: "Visitor" },
+  { value: "commercial", label: "Along Bus" },
 ];
 
 const DOC_TYPES: { value: DocumentType; label: string; hint: string }[] = [
@@ -186,7 +187,7 @@ export default function RegisterVehicleScreen() {
       };
       await vehiclesApi.register(payload);
       Alert.alert(
-        "Registration Submitted! 🎉",
+        "Registration Submitted",
         "Your vehicle has been submitted for review. You will be notified once approved.",
         [{ text: "OK", onPress: () => router.replace("/(driver)/" as never) }],
       );
@@ -215,9 +216,11 @@ export default function RegisterVehicleScreen() {
       <View className="px-5 pt-14 pb-3 flex-row items-center gap-4">
         <Pressable
           onPress={() => (step === 0 ? router.back() : setStep((s) => s - 1))}
-          className="w-9 h-9 rounded-full bg-[#002147] border border-[#0d3366] items-center justify-center"
+          accessibilityRole="button"
+          accessibilityLabel={step === 0 ? "Go back" : "Previous step"}
+          className="w-11 h-11 rounded-full bg-[#002147] border border-[#0d3366] items-center justify-center"
         >
-          <Text className="text-white text-lg">←</Text>
+          <ArrowLeft size={18} color="#f8fafc" />
         </Pressable>
         <View className="flex-1">
           <Text className="text-white font-bold text-lg">
@@ -260,7 +263,6 @@ export default function RegisterVehicleScreen() {
                         : "border-[#0d3366] bg-[#001a38]"
                     }`}
                   >
-                    <Text>{cat.emoji}</Text>
                     <Text
                       className={`font-semibold text-sm ${
                         category === cat.value
@@ -356,7 +358,7 @@ export default function RegisterVehicleScreen() {
                       onPress={() => pickPhoto(dt.value)}
                       className="border-2 border-dashed border-[#d4af37]/35 rounded-xl h-32 items-center justify-center bg-[#001a38]"
                     >
-                      <Text className="text-3xl mb-1">📷</Text>
+                      <Camera size={28} color="#d4af37" style={{ marginBottom: 8 }} />
                       <Text className="text-gray-400 text-sm">
                         Tap to choose photo
                       </Text>
@@ -405,12 +407,12 @@ export default function RegisterVehicleScreen() {
                 </Text>
               ) : (
                 docs.map((d) => (
-                  <Text
-                    key={d.type}
-                    className="text-gray-300 text-sm capitalize mb-1"
-                  >
-                    ✓ {d.type.replace(/_/g, " ")}
-                  </Text>
+                  <View key={d.type} className="flex-row items-center gap-2 mb-1">
+                    <Check size={15} color="#34d399" />
+                    <Text className="text-gray-300 text-sm capitalize">
+                      {d.type.replace(/_/g, " ")}
+                    </Text>
+                  </View>
                 ))
               )}
             </View>

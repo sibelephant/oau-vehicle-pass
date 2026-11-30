@@ -2,6 +2,7 @@ import { authClient } from "@/lib/auth-client";
 import { useAuth } from "@/app/_layout";
 import { useRouter } from "expo-router";
 import { useState } from "react";
+import { CarFront, ShieldCheck } from "lucide-react-native";
 import {
   ActivityIndicator,
   Alert,
@@ -66,7 +67,7 @@ export default function RegisterScreen() {
         {/* Header */}
         <View className="items-center mb-8">
           <View className="w-20 h-20 rounded-full bg-[#002147] border-2 border-[#d4af37] items-center justify-center mb-4">
-            <Text className="text-4xl">🎓</Text>
+            <ShieldCheck size={38} color="#d4af37" strokeWidth={1.8} />
           </View>
           <Text className="text-white text-3xl font-bold tracking-tight">
             Create Account
@@ -75,7 +76,7 @@ export default function RegisterScreen() {
             Join the OAU Vehicle Pass system
           </Text>
           <View className="mt-3 px-3 py-1.5 rounded-full bg-[#001d40] border border-[#0d3366] flex-row items-center gap-1.5">
-            <Text className="text-xs">🚗</Text>
+            <CarFront size={15} color="#f5c542" />
             <Text className="text-xs text-gray-300">Vehicle Owner Registration</Text>
           </View>
         </View>

@@ -17,6 +17,17 @@ import {
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
 import * as Haptics from "expo-haptics";
+import {
+  Camera,
+  ClipboardList,
+  Database,
+  Flashlight,
+  Image as ImageIcon,
+  Keyboard,
+  QrCode,
+  RefreshCw,
+  ScanLine,
+} from "lucide-react-native";
 
 type ScanMode = "qr" | "plate";
 
@@ -315,15 +326,21 @@ export default function GateScanScreen() {
         <View className="flex-row gap-2">
           <Pressable
             onPress={() => router.push("/(gate)/log" as never)}
-            className="bg-[#002147] border border-[#0d3366] rounded-full px-4 py-2 active:bg-[#001a38]"
+            accessibilityRole="button"
+            className="bg-[#002147] border border-[#0d3366] rounded-full px-4 py-2.5 active:bg-[#001a38]"
           >
-            <Text className="text-[#f5c542] text-xs font-bold">📋 Gate Log</Text>
+            <View className="flex-row items-center gap-2">
+              <ClipboardList size={15} color="#f5c542" />
+              <Text className="text-[#f5c542] text-xs font-bold">Gate Log</Text>
+            </View>
           </Pressable>
           <Pressable
             onPress={signOut}
-            className="bg-[#002147] border border-[#0d3366] rounded-full px-3 py-2 active:bg-[#001a38]"
+            accessibilityRole="button"
+            accessibilityLabel="Sign out"
+            className="bg-[#002147] border border-[#0d3366] rounded-full px-3 py-2.5 active:bg-[#001a38]"
           >
-            <Text className="text-gray-300 text-xs font-semibold">⏻</Text>
+            <Text className="text-gray-300 text-xs font-semibold">Sign out</Text>
           </Pressable>
         </View>
       </View>
@@ -331,52 +348,63 @@ export default function GateScanScreen() {
       {/* ─── Offline Tolerance & Cache Bar ─── */}
       <View className="mx-5 mb-2.5 bg-[#001a38] border border-[#0d3366] rounded-xl px-3.5 py-2 flex-row items-center justify-between">
         <View className="flex-row items-center gap-2">
-          <View className={`w-2.5 h-2.5 rounded-full ${syncingOffline ? "bg-amber-400" : "bg-emerald-400"}`} />
+          <Database size={15} color="#d4af37" />
           <Text className="text-gray-300 text-xs font-medium">
-            Offline Cache: {cachedWhitelistCount} passes
-            {pendingOfflineLogs > 0 ? ` · ⚠️ ${pendingOfflineLogs} pending sync` : ""}
+            {cachedWhitelistCount} cached passes
+            {pendingOfflineLogs > 0 ? ` · ${pendingOfflineLogs} pending sync` : ""}
           </Text>
         </View>
 
         <Pressable
           onPress={performCacheSync}
           disabled={syncingOffline}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: syncingOffline }}
           className="bg-[#002147] border border-[#0d3366] rounded-lg px-2.5 py-1 active:bg-[#001229]"
         >
-          <Text className="text-[#f5c542] text-[11px] font-bold">
-            {syncingOffline ? "Syncing…" : "↺ Sync"}
-          </Text>
+          <View className="flex-row items-center gap-1.5">
+            <RefreshCw size={13} color="#f5c542" />
+            <Text className="text-[#f5c542] text-[11px] font-bold">
+              {syncingOffline ? "Syncing…" : "Sync"}
+            </Text>
+          </View>
         </Pressable>
       </View>
 
       {/* ─── Mode Selector (QR Pass vs ANPR Plate) ─── */}
       <View className="flex-row mx-5 bg-[#001a38] border border-[#0d3366] rounded-2xl p-1 mb-3">
         <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ selected: mode === "qr" }}
           onPress={() => {
             setMode("qr");
             setScanning(true);
           }}
           className={`flex-1 py-3 rounded-xl items-center ${mode === "qr" ? "bg-[#d4af37]" : ""}`}
         >
-          <Text
-            className={`font-bold text-xs ${mode === "qr" ? "text-[#001229]" : "text-gray-400"}`}
-          >
-            📱 QR Pass Scan
-          </Text>
+          <View className="flex-row items-center gap-2">
+            <QrCode size={16} color={mode === "qr" ? "#001229" : "#94a3b8"} />
+            <Text className={`font-bold text-xs ${mode === "qr" ? "text-[#001229]" : "text-gray-400"}`}>
+              QR Pass Scan
+            </Text>
+          </View>
         </Pressable>
 
         <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ selected: mode === "plate" }}
           onPress={() => {
             setMode("plate");
             setScanning(true);
           }}
           className={`flex-1 py-3 rounded-xl items-center ${mode === "plate" ? "bg-[#d4af37]" : ""}`}
         >
-          <Text
-            className={`font-bold text-xs ${mode === "plate" ? "text-[#001229]" : "text-gray-400"}`}
-          >
-            📷 ANPR Plate Camera
-          </Text>
+          <View className="flex-row items-center gap-2">
+            <Camera size={16} color={mode === "plate" ? "#001229" : "#94a3b8"} />
+            <Text className={`font-bold text-xs ${mode === "plate" ? "text-[#001229]" : "text-gray-400"}`}>
+              ANPR Plate Camera
+            </Text>
+          </View>
         </Pressable>
       </View>
 
@@ -384,7 +412,7 @@ export default function GateScanScreen() {
       <View className="flex-1 mx-5 mb-4 rounded-3xl overflow-hidden bg-black border border-[#0d3366] relative">
         {!permission?.granted ? (
           <View className="flex-1 items-center justify-center p-8 gap-4">
-            <Text className="text-5xl mb-2">📷</Text>
+            <Camera size={42} color="#d4af37" />
             <Text className="text-white text-base font-bold text-center">
               Camera Permission Required
             </Text>
@@ -465,22 +493,27 @@ export default function GateScanScreen() {
               {/* Torch Toggle */}
               <Pressable
                 onPress={() => setTorchOn((prev) => !prev)}
+                accessibilityRole="button"
+                accessibilityLabel={torchOn ? "Turn torch off" : "Turn torch on"}
+                accessibilityState={{ selected: torchOn }}
                 className={`w-10 h-10 rounded-full items-center justify-center border ${
                   torchOn
                     ? "bg-[#d4af37] border-[#d4af37]"
                     : "bg-black/60 border-white/20"
                 }`}
               >
-                <Text className="text-base">{torchOn ? "🔦" : "💡"}</Text>
+                <Flashlight size={19} color={torchOn ? "#001229" : "#f8fafc"} />
               </Pressable>
 
               {/* Photo Pick (ANPR mode) */}
               {mode === "plate" && (
                 <Pressable
                   onPress={handlePickPhoto}
+                  accessibilityRole="button"
+                  accessibilityLabel="Choose a plate photo"
                   className="w-10 h-10 rounded-full items-center justify-center bg-black/60 border border-white/20"
                 >
-                  <Text className="text-base">🖼️</Text>
+                  <ImageIcon size={19} color="#f8fafc" />
                 </Pressable>
               )}
             </View>
@@ -510,7 +543,7 @@ export default function GateScanScreen() {
             disabled={!permission?.granted || processing}
             className="bg-[#d4af37] rounded-2xl py-4 items-center justify-center flex-row gap-2 active:bg-[#b89628] shadow-lg shadow-amber-500/20"
           >
-            <Text className="text-xl">📸</Text>
+            <ScanLine size={21} color="#001229" />
             <Text className="text-[#001229] font-black text-base tracking-wide">
               CAPTURE & RECOGNIZE PLATE
             </Text>
@@ -525,9 +558,12 @@ export default function GateScanScreen() {
             disabled={processing}
             className="bg-[#002147] border border-[#0d3366] rounded-xl py-3 items-center active:bg-[#001a38]"
           >
-            <Text className="text-gray-300 font-semibold text-xs">
-              ⌨️ Enter Plate Number Manually
-            </Text>
+            <View className="flex-row items-center gap-2">
+              <Keyboard size={16} color="#cbd5e1" />
+              <Text className="text-gray-300 font-semibold text-xs">
+                Enter Plate Number Manually
+              </Text>
+            </View>
           </Pressable>
         </View>
       )}
@@ -553,7 +589,7 @@ export default function GateScanScreen() {
             <View className="flex-row justify-center mb-4">
               <View className="bg-emerald-950/80 border border-emerald-500/40 rounded-full px-3 py-1 flex-row items-center gap-1.5">
                 <Text className="text-emerald-400 text-xs font-bold">
-                  ✓ {detectedConfidence}% Recognition Confidence
+                  {detectedConfidence}% Recognition Confidence
                 </Text>
               </View>
             </View>

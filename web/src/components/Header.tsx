@@ -1,12 +1,21 @@
 import React, { useState, useEffect } from "react";
-import { Clock, Video, QrCode } from "lucide-react";
+import { Clock, Menu, QrCode, Video, X } from "lucide-react";
 
 interface HeaderProps {
   title: string;
   subtitle?: string;
+  onMenuClick: () => void;
+  menuExpanded: boolean;
+  menuButtonRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-export const Header: React.FC<HeaderProps> = ({ title, subtitle }) => {
+export const Header: React.FC<HeaderProps> = ({
+  title,
+  subtitle,
+  onMenuClick,
+  menuExpanded,
+  menuButtonRef,
+}) => {
   const [time, setTime] = useState(new Date().toLocaleTimeString());
 
   useEffect(() => {
@@ -18,6 +27,7 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle }) => {
 
   return (
     <header
+      className="dashboard-header"
       style={{
         display: "flex",
         alignItems: "center",
@@ -31,7 +41,22 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle }) => {
         zIndex: 10,
       }}
     >
-      <div>
+      <button
+        ref={menuButtonRef}
+        type="button"
+        className="dashboard-menu-button"
+        onClick={onMenuClick}
+        aria-label={menuExpanded ? "Close navigation" : "Open navigation"}
+        aria-expanded={menuExpanded}
+        aria-controls="dashboard-navigation"
+      >
+        {menuExpanded ? (
+          <X size={20} aria-hidden="true" />
+        ) : (
+          <Menu size={20} aria-hidden="true" />
+        )}
+      </button>
+      <div className="dashboard-header-title">
         <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>
           {title}
         </h1>
@@ -48,43 +73,26 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle }) => {
         )}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-        {/* System Status Badges */}
+      <div className="dashboard-header-tools">
         <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            background: "rgba(255, 255, 255, 0.03)",
-            padding: "6px 14px",
-            borderRadius: "30px",
-            border: "1px solid var(--border-subtle)",
-            fontSize: "0.775rem",
-          }}
+          className="dashboard-system-status"
+          role="group"
+          aria-label="System status"
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <Video size={14} color="#10b981" />
-            <span style={{ color: "var(--text-muted)" }}>Main Gate ANPR</span>
-            <span style={{ color: "#34d399", fontWeight: 700 }}>ONLINE</span>
+          <div className="dashboard-system-status-item">
+            <Video size={14} color="#10b981" aria-hidden="true" />
+            <span>Main Gate ANPR</span>
+            <strong className="status-online">ONLINE</strong>
           </div>
-
-          <div
-            style={{
-              width: "1px",
-              height: "14px",
-              background: "var(--border-subtle)",
-            }}
-          />
-
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <QrCode size={14} color="#d4af37" />
-            <span style={{ color: "var(--text-muted)" }}>QR Engine</span>
-            <span style={{ color: "#f5c542", fontWeight: 700 }}>READY</span>
+          <span className="dashboard-status-divider" aria-hidden="true" />
+          <div className="dashboard-system-status-item">
+            <QrCode size={14} color="var(--primary)" aria-hidden="true" />
+            <span>QR Engine</span>
+            <strong className="status-ready">READY</strong>
           </div>
         </div>
-
-        {/* Live Clock */}
-        <div
+        <time
+          className="dashboard-clock"
           style={{
             display: "flex",
             alignItems: "center",
@@ -99,9 +107,9 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle }) => {
             color: "var(--text-main)",
           }}
         >
-          <Clock size={15} color="var(--primary)" />
+          <Clock size={15} color="var(--primary)" aria-hidden="true" />
           <span>{time}</span>
-        </div>
+        </time>
       </div>
     </header>
   );

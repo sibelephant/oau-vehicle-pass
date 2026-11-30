@@ -15,10 +15,14 @@ export type NavTab = "overview" | "gate-feed" | "approvals" | "blacklist" | "rep
 
 interface SidebarProps {
   pendingApprovalsCount?: number;
+  mobileOpen?: boolean;
+  onNavigate?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   pendingApprovalsCount = 0,
+  mobileOpen = false,
+  onNavigate,
 }) => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
@@ -62,6 +66,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
+      id="dashboard-navigation"
+      className={`dashboard-sidebar${mobileOpen ? " is-open" : ""}`}
+      aria-label="Main navigation"
       style={{
         width: "280px",
         minWidth: "280px",
@@ -164,6 +171,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                onClick={onNavigate}
                 style={({ isActive }) => ({
                   display: "flex",
                   alignItems: "center",

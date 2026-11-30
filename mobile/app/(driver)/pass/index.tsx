@@ -11,6 +11,15 @@ import {
   View,
 } from "react-native";
 import QRCode from "react-native-qrcode-svg";
+import {
+  AlertTriangle,
+  Ban,
+  ClipboardList,
+  Clock3,
+  QrCode,
+  ShieldCheck,
+  Wifi,
+} from "lucide-react-native";
 
 function PassCountdown({ expiresAt }: { expiresAt: string }) {
   const exp = new Date(expiresAt);
@@ -32,15 +41,17 @@ function PassCountdown({ expiresAt }: { expiresAt: string }) {
             : "bg-[#001d40] border border-[#d4af37]/35"
       }`}
     >
+      {expired && <AlertTriangle size={16} color="#f87171" />}
+      {urgent && !expired && <Clock3 size={16} color="#fbbf24" />}
       <Text
         className={`text-sm font-semibold ${
           expired ? "text-red-400" : urgent ? "text-amber-400" : "text-[#f5c542]"
         }`}
       >
         {expired
-          ? "⚠ Pass Expired — Please renew"
+          ? "Pass expired. Please renew."
           : urgent
-            ? `⏳ Expires in ${diffDays}d ${diffHours}h`
+            ? `Expires in ${diffDays}d ${diffHours}h`
             : `Valid until ${exp.toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}`}
       </Text>
     </View>
@@ -67,7 +78,7 @@ export default function QrPassScreen() {
     try {
       await passesApi.issue(selected.id);
       await reload();
-      Alert.alert("Pass Issued ✅", "Your QR pass is ready. Show it at the campus gate.");
+      Alert.alert("Pass Issued", "Your QR pass is ready. Show it at the campus gate.");
     } catch (e: any) {
       Alert.alert("Error", e?.message ?? "Could not issue pass");
     } finally {
@@ -98,7 +109,7 @@ export default function QrPassScreen() {
         <ActivityIndicator color="#d4af37" className="py-20" />
       ) : vehicles.length === 0 ? (
         <View className="items-center py-20">
-          <Text className="text-5xl mb-4">📋</Text>
+          <ClipboardList size={40} color="#d4af37" style={{ marginBottom: 16 }} />
           <Text className="text-gray-400 text-center">
             Register a vehicle first to get a QR pass.
           </Text>
@@ -144,7 +155,7 @@ export default function QrPassScreen() {
 
             {selected?.status !== "approved" ? (
               <View className="items-center py-10">
-                <Text className="text-5xl mb-3">⏳</Text>
+                <Clock3 size={38} color="#fbbf24" style={{ marginBottom: 12 }} />
                 <Text className="text-gray-300 font-semibold text-center">
                   {selected?.status === "pending"
                     ? "Awaiting Approval"
@@ -189,13 +200,13 @@ export default function QrPassScreen() {
                   {issuing ? (
                     <ActivityIndicator color="#d4af37" />
                   ) : (
-                    <Text className="text-amber-200/90 text-sm font-semibold">↺ Renew Pass</Text>
+                    <Text className="text-amber-200/90 text-sm font-semibold">Renew Pass</Text>
                   )}
                 </Pressable>
               </View>
             ) : (
               <View className="items-center py-8 w-full">
-                <Text className="text-6xl mb-4">📱</Text>
+                <QrCode size={48} color="#d4af37" style={{ marginBottom: 16 }} />
                 <Text className="text-white font-semibold text-center mb-2">
                   No Active Pass
                 </Text>
@@ -219,11 +230,26 @@ export default function QrPassScreen() {
 
           {/* Info */}
           <View className="bg-[#002147] rounded-2xl p-4 mt-4 border border-[#0d3366]">
-            <Text className="text-gray-400 text-xs leading-5">
-              🔐 Your QR pass is cryptographically signed and expires in 30 days.{"\n"}
-              🚫 Screenshot sharing is prevented — the pass is tied to your vehicle record.{"\n"}
-              📶 Gate officers can scan without internet (local whitelist cache).
-            </Text>
+            <View className="gap-3">
+              <View className="flex-row items-start gap-3">
+                <ShieldCheck size={17} color="#d4af37" />
+                <Text className="flex-1 text-gray-300 text-xs leading-5">
+                  Your pass is signed and expires in 30 days.
+                </Text>
+              </View>
+              <View className="flex-row items-start gap-3">
+                <Ban size={17} color="#d4af37" />
+                <Text className="flex-1 text-gray-300 text-xs leading-5">
+                  The pass is tied to your vehicle record.
+                </Text>
+              </View>
+              <View className="flex-row items-start gap-3">
+                <Wifi size={17} color="#d4af37" />
+                <Text className="flex-1 text-gray-300 text-xs leading-5">
+                  Gate officers can scan with a local whitelist when offline.
+                </Text>
+              </View>
+            </View>
           </View>
         </>
       )}

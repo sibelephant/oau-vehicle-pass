@@ -2,6 +2,7 @@ import { authClient } from "@/lib/auth-client";
 import { useAuth } from "@/app/_layout";
 import { useRouter } from "expo-router";
 import { useState } from "react";
+import { ShieldCheck } from "lucide-react-native";
 import {
   ActivityIndicator,
   Alert,
@@ -60,7 +61,7 @@ export default function LoginScreen() {
         {/* Header */}
         <View className="items-center mb-10">
           <View className="w-20 h-20 rounded-full bg-[#002147] border-2 border-[#d4af37] items-center justify-center mb-4">
-            <Text className="text-4xl">🎓</Text>
+            <ShieldCheck size={38} color="#d4af37" strokeWidth={1.8} />
           </View>
           <Text className="text-white text-3xl font-bold tracking-tight">
             OAU Vehicle Pass

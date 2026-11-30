@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "../components/Sidebar";
 import { Header } from "../components/Header";
@@ -9,6 +9,8 @@ export const DashboardLayout: React.FC = () => {
   const { user } = useAuth();
   const location = useLocation();
   const [pendingCount, setPendingCount] = useState<number>(0);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   // Poll pending vehicle approvals count
   useEffect(() => {
@@ -26,6 +28,25 @@ export const DashboardLayout: React.FC = () => {
     const interval = setInterval(fetchPendingCount, 15000);
     return () => clearInterval(interval);
   }, [user]);
+
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+
+    document.querySelector<HTMLElement>(".dashboard-sidebar a")?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileNavOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [mobileNavOpen]);
 
   const getHeaderProps = () => {
     switch (location.pathname) {
@@ -62,13 +83,37 @@ export const DashboardLayout: React.FC = () => {
   const headerProps = getHeaderProps();
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--bg-primary)" }}>
+    <div className="dashboard-shell" style={{ display: "flex", minHeight: "100vh", background: "var(--bg-primary)" }}>
       {/* Sidebar Navigation */}
-      <Sidebar pendingApprovalsCount={pendingCount} />
+      {mobileNavOpen && (
+        <button
+          type="button"
+          className="dashboard-nav-backdrop"
+          aria-label="Dismiss navigation overlay"
+          onClick={() => {
+            setMobileNavOpen(false);
+            menuButtonRef.current?.focus();
+          }}
+        />
+      )}
+      <Sidebar
+        pendingApprovalsCount={pendingCount}
+        mobileOpen={mobileNavOpen}
+        onNavigate={() => {
+          setMobileNavOpen(false);
+          menuButtonRef.current?.focus();
+        }}
+      />
 
       {/* Main Content Area */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-        <Header title={headerProps.title} subtitle={headerProps.subtitle} />
+        <Header
+          title={headerProps.title}
+          subtitle={headerProps.subtitle}
+          onMenuClick={() => setMobileNavOpen((open) => !open)}
+          menuExpanded={mobileNavOpen}
+          menuButtonRef={menuButtonRef}
+        />
 
         <main style={{ flex: 1 }}>
           <Outlet />

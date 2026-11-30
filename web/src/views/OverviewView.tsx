@@ -633,7 +633,7 @@ export const OverviewView: React.FC = () => {
               lineHeight: 1.6,
             }}
           >
-            💡 <strong>System Note:</strong> The study’s dual-channel approach
+            <strong>System Note:</strong> The dual-channel approach
             ensures that when plate reading is impeded by rain or headlight
             glare, the QR pass acts as an instantaneous fallback.
           </div>

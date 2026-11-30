@@ -9,6 +9,13 @@ import {
   Text,
   View,
 } from "react-native";
+import {
+  ArrowLeft,
+  CircleCheck,
+  CircleX,
+  ClipboardList,
+  Zap,
+} from "lucide-react-native";
 
 function LogItem({ log }: { log: AccessLog }) {
   const isGranted = log.decision === "granted";
@@ -25,7 +32,11 @@ function LogItem({ log }: { log: AccessLog }) {
           : "bg-red-950/40 border-red-900"
       }`}
     >
-      <Text className="text-2xl">{isGranted ? "✅" : "🚫"}</Text>
+      {isGranted ? (
+        <CircleCheck size={23} color="#34d399" />
+      ) : (
+        <CircleX size={23} color="#f87171" />
+      )}
       <View className="flex-1">
         <View className="flex-row items-center justify-between">
           <Text className="text-white font-bold tracking-wider">
@@ -38,9 +49,12 @@ function LogItem({ log }: { log: AccessLog }) {
           {log.vehicle?.category ? ` · ${log.vehicle.category}` : ""}
         </Text>
         {log.overrideReason && (
-          <Text className="text-amber-400 text-xs mt-0.5">
-            ⚡ Override: {log.overrideReason}
-          </Text>
+          <View className="flex-row items-center gap-1 mt-1">
+            <Zap size={12} color="#fbbf24" />
+            <Text className="flex-1 text-amber-400 text-xs">
+              Override: {log.overrideReason}
+            </Text>
+          </View>
         )}
       </View>
       <Text
@@ -78,9 +92,11 @@ export default function GateLogScreen() {
       <View className="px-5 pt-14 pb-4 flex-row items-center gap-4">
         <Pressable
           onPress={() => router.back()}
-          className="w-9 h-9 rounded-full bg-[#002147] border border-[#0d3366] items-center justify-center"
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          className="w-11 h-11 rounded-full bg-[#002147] border border-[#0d3366] items-center justify-center"
         >
-          <Text className="text-white">←</Text>
+          <ArrowLeft size={18} color="#f8fafc" />
         </Pressable>
         <View>
           <Text className="text-white text-xl font-bold">Today's Log</Text>
@@ -130,7 +146,7 @@ export default function GateLogScreen() {
           </View>
         ) : logs.length === 0 ? (
           <View className="bg-[#002147] border border-[#0d3366] rounded-2xl p-8 items-center py-16">
-            <Text className="text-4xl mb-3">📋</Text>
+            <ClipboardList size={36} color="#d4af37" style={{ marginBottom: 12 }} />
             <Text className="text-gray-400 text-center">
               No access events recorded today yet.
             </Text>

@@ -1,15 +1,5 @@
 import { Tabs } from "expo-router";
-import { Text } from "react-native";
-
-function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
-  return (
-    <Text
-      style={{ fontSize: 22, opacity: focused ? 1 : 0.5 }}
-    >
-      {emoji}
-    </Text>
-  );
-}
+import { CarFront, House, QrCode } from "lucide-react-native";
 
 export default function DriverLayout() {
   return (
@@ -32,21 +22,27 @@ export default function DriverLayout() {
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" focused={focused} />,
+          tabBarIcon: ({ color, focused }) => (
+            <House size={21} color={color} strokeWidth={focused ? 2.5 : 2} />
+          ),
         }}
       />
       <Tabs.Screen
         name="vehicles/index"
         options={{
           title: "My Vehicles",
-          tabBarIcon: ({ focused }) => <TabIcon emoji="🚗" focused={focused} />,
+          tabBarIcon: ({ color, focused }) => (
+            <CarFront size={21} color={color} strokeWidth={focused ? 2.5 : 2} />
+          ),
         }}
       />
       <Tabs.Screen
         name="pass/index"
         options={{
           title: "QR Pass",
-          tabBarIcon: ({ focused }) => <TabIcon emoji="📱" focused={focused} />,
+          tabBarIcon: ({ color, focused }) => (
+            <QrCode size={21} color={color} strokeWidth={focused ? 2.5 : 2} />
+          ),
         }}
       />
       <Tabs.Screen

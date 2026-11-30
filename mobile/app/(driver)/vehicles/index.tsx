@@ -8,16 +8,18 @@ import {
   Text,
   View,
 } from "react-native";
+import { Ban, CarFront, CircleCheck, CircleX, Clock3 } from "lucide-react-native";
 
-const STATUS_INFO: Record<string, { label: string; color: string; bg: string; emoji: string }> = {
-  approved: { label: "Approved", color: "text-emerald-400", bg: "bg-emerald-900/40", emoji: "✅" },
-  pending: { label: "Pending Review", color: "text-amber-400", bg: "bg-amber-900/30", emoji: "⏳" },
-  rejected: { label: "Rejected", color: "text-red-400", bg: "bg-red-900/30", emoji: "❌" },
-  blacklisted: { label: "Blacklisted", color: "text-red-600", bg: "bg-red-950", emoji: "🚫" },
+const STATUS_INFO = {
+  approved: { label: "Approved", color: "text-emerald-400", bg: "bg-emerald-900/40", icon: CircleCheck },
+  pending: { label: "Pending Review", color: "text-amber-400", bg: "bg-amber-900/30", icon: Clock3 },
+  rejected: { label: "Rejected", color: "text-red-400", bg: "bg-red-900/30", icon: CircleX },
+  blacklisted: { label: "Blacklisted", color: "text-red-600", bg: "bg-red-950", icon: Ban },
 };
 
 function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
   const info = STATUS_INFO[vehicle.status] ?? STATUS_INFO.pending;
+  const StatusIcon = info.icon;
   const activePass = vehicle.passes?.[0];
 
   return (
@@ -30,7 +32,7 @@ function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
           </Text>
         </View>
         <View className="flex-row items-center gap-1.5">
-          <Text>{info.emoji}</Text>
+          <StatusIcon size={16} color={vehicle.status === "approved" ? "#34d399" : vehicle.status === "pending" ? "#fbbf24" : "#f87171"} />
           <Text className={`${info.color} text-sm font-semibold`}>
             {info.label}
           </Text>
@@ -48,7 +50,7 @@ function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
       {vehicle.status === "rejected" && vehicle.rejectionReason && (
         <View className="mt-3 bg-red-950/60 rounded-xl p-3">
           <Text className="text-red-400 text-sm">
-            ⚠ Reason: {vehicle.rejectionReason}
+            Reason: {vehicle.rejectionReason}
           </Text>
         </View>
       )}
@@ -116,7 +118,7 @@ export default function VehiclesListScreen() {
         </View>
       ) : vehicles.length === 0 ? (
         <View className="items-center py-20">
-          <Text className="text-5xl mb-4">🚗</Text>
+          <CarFront size={44} color="#d4af37" style={{ marginBottom: 16 }} />
           <Text className="text-gray-400 text-center">
             No vehicles yet. Register one from the Home tab.
           </Text>
