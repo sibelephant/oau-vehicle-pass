@@ -12,12 +12,15 @@ export function useList<T>(load: () => Promise<T[]>) {
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
+    setError(null);
     try {
       setData(await loader.current());
-    } catch {
-      // keep the last known data; screens render an empty list
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load data");
+      // Preserve stale data during refresh, but expose the failure to screens.
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -33,5 +36,5 @@ export function useList<T>(load: () => Promise<T[]>) {
     fetchData();
   }, [fetchData]);
 
-  return { data, loading, refreshing, onRefresh, reload: fetchData };
+  return { data, loading, refreshing, error, onRefresh, reload: fetchData };
 }

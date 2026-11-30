@@ -9,14 +9,15 @@
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.mjs",
     "env:generate": "varlock codegen",
-    "auth:generate": "varlock run -- npx --yes auth@latest generate --config src/services.ts --output ../../packages/db/src/schema/auth.ts --yes"
+    "auth:generate": "varlock run -- pnpm dlx auth@latest generate --config src/services.ts --output ../../packages/db/src/schema/auth.ts --yes"
   },
   "dependencies": {
     "@better-auth/infra": "^0.4.11",
-    "@oau-vehicle-pass/auth": "*",
-    "@oau-vehicle-pass/db": "*",
+    "@oau-vehicle-pass/auth": "workspace:*",
+    "@oau-vehicle-pass/db": "workspace:*",
     "better-auth": "1.7.5",
     "cors": "^2.8.6",
+    "drizzle-orm": "1.0.0-rc.4",
     "express": "^5.2.1",
     "jose": "^6.2.12",
     "morgan": "^1.12.1",
@@ -26,7 +27,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@oau-vehicle-pass/config": "*",
+    "@oau-vehicle-pass/config": "workspace:*",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/morgan": "^1.9.10",

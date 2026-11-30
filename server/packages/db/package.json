@@ -20,7 +20,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@oau-vehicle-pass/config": "*",
+    "@oau-vehicle-pass/config": "workspace:*",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "1.0.0-rc.4",
     "typescript": "^6.0.3",

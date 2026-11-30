@@ -11,10 +11,10 @@ Expo Router app for the vehicle pass system. Two roles, selected by the
 ## Run
 
 ```bash
-npm install
-npm start          # then press a / i / w
-npm run typecheck
-npm run lint
+pnpm install
+pnpm start          # then press a / i / w
+pnpm typecheck
+pnpm lint
 ```
 
 The API base URL comes from `EXPO_PUBLIC_API_URL` (see `.env`). Without it the

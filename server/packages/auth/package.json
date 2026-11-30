@@ -10,15 +10,15 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.5",
-    "@better-auth/expo": "^1.7.5",
+    "@better-auth/expo": "1.7.5",
     "@better-auth/infra": "^0.4.11",
-    "@oau-vehicle-pass/db": "*",
+    "@oau-vehicle-pass/db": "workspace:*",
     "better-auth": "1.7.5",
     "drizzle-orm": "1.0.0-rc.4",
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@oau-vehicle-pass/config": "*",
+    "@oau-vehicle-pass/config": "workspace:*",
     "typescript": "^6.0.3"
   }
 }

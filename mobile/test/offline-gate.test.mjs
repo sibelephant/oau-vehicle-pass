@@ -21,6 +21,7 @@ registerHooks({
 });
 
 const { offlineGate } = await import("../lib/offline-gate.ts");
+const { gateApi } = await import("../lib/api.ts");
 const { files } = await import("./stub-file-system.mjs");
 
 // ── fixtures ──────────────────────────────────────────────────────────────────
@@ -184,5 +185,60 @@ check("every decision appends exactly one log", () => {
     ["granted", "denied", "denied"],
   );
 });
+
+// ── sync acknowledgement ─────────────────────────────────────────────────────
+
+{
+  seed([pass()]);
+  offlineGate.queueLog({ channel: "anpr", decision: "granted", plateNumber: "ABC 123 XY" });
+  offlineGate.queueLog({ channel: "anpr", decision: "denied", plateNumber: "ZZZ 999 ZZ" });
+  const queued = pendingLogs();
+  gateApi.syncOfflineLogs = async () => ({
+    syncedCount: 2,
+    syncedIds: queued.map((log) => log.id),
+  });
+  assert.equal(await offlineGate.pushPendingLogs(), 2);
+  assert.deepEqual(pendingLogs(), []);
+  console.log("ok  sync removes every acknowledged log");
+}
+
+{
+  seed([pass()]);
+  offlineGate.queueLog({ channel: "anpr", decision: "granted", plateNumber: "ABC 123 XY" });
+  offlineGate.queueLog({ channel: "anpr", decision: "denied", plateNumber: "ZZZ 999 ZZ" });
+  offlineGate.queueLog({ channel: "manual", decision: "denied", plateNumber: "BAD 1 BAD" });
+  const queued = pendingLogs();
+  gateApi.syncOfflineLogs = async () => ({
+    syncedCount: 1,
+    syncedIds: [queued[0].id],
+    rejectedIds: [queued[1].id, queued[2].id],
+  });
+  assert.equal(await offlineGate.pushPendingLogs(), 1);
+  assert.deepEqual(pendingLogs().map((log) => log.id), queued.slice(1).map((log) => log.id));
+  console.log("ok  partial sync preserves unacknowledged logs in queue order");
+}
+
+{
+  seed([pass()]);
+  offlineGate.queueLog({ channel: "qr", decision: "granted", plateNumber: "ABC 123 XY" });
+  const queued = pendingLogs();
+  gateApi.syncOfflineLogs = async () => { throw new Error("offline"); };
+  assert.equal(await offlineGate.pushPendingLogs(), 0);
+  assert.deepEqual(pendingLogs(), queued);
+  console.log("ok  server failure preserves the complete queue");
+}
+
+{
+  seed([pass()]);
+  offlineGate.queueLog({ channel: "anpr", decision: "granted", plateNumber: "ABC 123 XY" });
+  const queued = pendingLogs();
+  gateApi.syncOfflineLogs = async () => ({
+    syncedCount: 1,
+    syncedIds: [queued[0].id, queued[0].id],
+  });
+  assert.equal(await offlineGate.pushPendingLogs(), 1);
+  assert.deepEqual(pendingLogs(), []);
+  console.log("ok  duplicate acknowledgement is harmless");
+}
 
 console.log("\noffline-gate: all checks passed");

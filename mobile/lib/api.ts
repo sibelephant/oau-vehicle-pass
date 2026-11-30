@@ -69,7 +69,11 @@ async function request<T>(path: string, options: ApiOptions = {}): Promise<T> {
     throw new ApiError(res.status, message);
   }
 
-  return res.json() as Promise<T>;
+  const json: unknown = await res.json();
+  if (json === null || typeof json === "undefined") {
+    throw new ApiError(res.status, "Invalid JSON response");
+  }
+  return json as T;
 }
 
 // ─── Vehicles ─────────────────────────────────────────────────────────────────
@@ -194,7 +198,11 @@ export const gateApi = {
   getSyncSnapshot: () => request<SyncSnapshot>("/api/gate/sync"),
 
   syncOfflineLogs: (logs: OfflineAccessLog[]) =>
-    request<{ syncedCount: number }>("/api/gate/sync-logs", {
+    request<{
+      syncedCount: number;
+      syncedIds?: string[];
+      rejectedIds?: string[];
+    }>("/api/gate/sync-logs", {
       method: "POST",
       body: { logs },
     }),

@@ -16,6 +16,44 @@ const router = Router();
 // All gate routes require gate_officer or admin
 const gateAuth = requireRole("gate_officer", "admin");
 
+function evaluateVehicleAccess(v: typeof vehicle.$inferSelect | null | undefined) {
+  return {
+    vehicle: v,
+    decision: v?.status === "approved" ? "granted" as const : "denied" as const,
+    reason: !v
+      ? "Vehicle not registered"
+      : v.status === "blacklisted"
+        ? "Vehicle is blacklisted"
+        : v.status !== "approved"
+          ? `Vehicle status: ${v.status}`
+          : undefined,
+  };
+}
+
+async function findVehicleByPlate(plateNumber: string) {
+  const cleanSearch = normalizePlate(plateNumber);
+  const [v] = await db
+    .select()
+    .from(vehicle)
+    .where(sql`lower(regexp_replace(${vehicle.plateNumber}, '[^A-Za-z0-9]', '', 'g')) = ${cleanSearch.toLowerCase()}`)
+    .limit(1);
+  return v;
+}
+
+const offlineLogSchema = z.object({
+  id: z.string().optional(),
+  vehicleId: z.string().nullable().optional(),
+  plateNumber: z.string().nullable().optional(),
+  channel: z.enum(["qr", "anpr", "manual"]),
+  decision: z.enum(["granted", "denied"]),
+  overrideReason: z.string().nullable().optional(),
+  timestamp: z.string().optional(),
+});
+
+const offlineSyncSchema = z.object({
+  logs: z.array(offlineLogSchema).optional(),
+});
+
 // ─── QR Scan ──────────────────────────────────────────────────────────────────
 
 /** POST /api/gate/scan-qr — gate officer scans a QR code */
@@ -108,23 +146,16 @@ router.post("/anpr", gateAuth, async (req, res) => {
     return;
   }
 
-  const cleanSearch = normalizePlate(detectedPlate);
-  const allVehicles = await db.query.vehicle.findMany();
-  const v = allVehicles.find((cand) => normalizePlate(cand.plateNumber) === cleanSearch) ?? null;
+  const v = await findVehicleByPlate(detectedPlate);
+  const access = evaluateVehicleAccess(v);
 
   res.json({
     detectedPlate,
     confidence: anpr.confidence,
     rawText: anpr.rawText,
     vehicle: v,
-    decision: v ? (v.status === "approved" ? "granted" : "denied") : "denied",
-    reason: !v
-      ? "Vehicle not registered"
-      : v.status === "blacklisted"
-        ? "Vehicle is blacklisted"
-        : v.status !== "approved"
-          ? `Vehicle status: ${v.status}`
-          : undefined,
+    decision: access.decision,
+    reason: access.reason,
   });
 });
 
@@ -152,19 +183,8 @@ router.post("/scan-plate", gateAuth, async (req, res) => {
     return;
   }
 
-  const cleanSearch = normalizePlate(plateNumber);
-  const allVehicles = await db.query.vehicle.findMany();
-  const v = allVehicles.find((cand) => normalizePlate(cand.plateNumber) === cleanSearch) ?? null;
-
-  const decision =
-    v?.status === "approved" ? "granted" : "denied";
-  const reason = !v
-    ? "Vehicle not registered"
-    : v.status === "blacklisted"
-      ? "Vehicle is blacklisted"
-      : v.status !== "approved"
-        ? `Vehicle status: ${v.status}`
-        : undefined;
+  const v = await findVehicleByPlate(plateNumber);
+  const access = evaluateVehicleAccess(v);
 
   await db.insert(accessLog).values({
     id: randomUUID(),
@@ -172,12 +192,17 @@ router.post("/scan-plate", gateAuth, async (req, res) => {
     plateNumber: v?.plateNumber ?? plateNumber.toUpperCase().trim(),
     gateOfficerId: officerId,
     channel: "anpr",
-    decision,
-    overrideReason: reason,
+    decision: access.decision,
+    overrideReason: access.reason,
     plateImageUrl: plateImageUrl || (plateImageBase64 ? "data:image/jpeg;base64,captured" : null),
   });
 
-  res.json({ decision, reason, vehicle: v ?? null, plateNumber: v?.plateNumber ?? plateNumber });
+  res.json({
+    decision: access.decision,
+    reason: access.reason,
+    vehicle: v ?? null,
+    plateNumber: v?.plateNumber ?? plateNumber,
+  });
 });
 
 // ─── Manual Override ──────────────────────────────────────────────────────────
@@ -288,45 +313,60 @@ router.get("/sync", gateAuth, async (_req, res) => {
  * POST /api/gate/sync-logs — Upload access events recorded offline
  */
 router.post("/sync-logs", gateAuth, async (req, res) => {
-  const { logs } = req.body as {
-    logs?: Array<{
-      id?: string;
-      vehicleId?: string | null;
-      plateNumber?: string | null;
-      channel: "qr" | "anpr" | "manual";
-      decision: "granted" | "denied";
-      overrideReason?: string | null;
-      timestamp?: string;
-    }>;
-  };
+  const parsed = offlineSyncSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid offline log batch", details: parsed.error.flatten() });
+    return;
+  }
 
-  if (!logs || !Array.isArray(logs) || logs.length === 0) {
-    res.json({ syncedCount: 0 });
+  const { logs } = parsed.data;
+  if (!logs || logs.length === 0) {
+    res.json({ syncedCount: 0, syncedIds: [], rejectedIds: [] });
     return;
   }
 
   const officerId = req.currentUser!.id;
-  let inserted = 0;
+  const syncedIds: string[] = [];
+  const rejectedIds: string[] = [];
 
   for (const item of logs) {
+    const id = item.id || randomUUID();
+    const timestamp = item.timestamp ? new Date(item.timestamp) : new Date();
+
     try {
-      await db.insert(accessLog).values({
-        id: item.id || randomUUID(),
+      const [inserted] = await db.insert(accessLog).values({
+        id,
         vehicleId: item.vehicleId ?? null,
         plateNumber: item.plateNumber ?? null,
         gateOfficerId: officerId,
         channel: item.channel,
         decision: item.decision,
         overrideReason: item.overrideReason ? `[Offline] ${item.overrideReason}` : "[Offline Record]",
-        timestamp: item.timestamp ? new Date(item.timestamp) : new Date(),
-      });
-      inserted++;
-    } catch {
-      // Continue inserting remaining batch
+        timestamp,
+      }).onConflictDoNothing({ target: accessLog.id }).returning({ id: accessLog.id });
+
+      if (inserted) {
+        syncedIds.push(id);
+      } else {
+        const [existing] = await db
+          .select({ id: accessLog.id })
+          .from(accessLog)
+          .where(eq(accessLog.id, id))
+          .limit(1);
+        if (existing) syncedIds.push(id);
+        else rejectedIds.push(id);
+      }
+    } catch (error) {
+      console.error("[OfflineSync] Failed to persist access log", { id, error });
+      rejectedIds.push(id);
     }
   }
 
-  res.json({ syncedCount: inserted });
+  res.json({
+    syncedCount: syncedIds.length,
+    syncedIds,
+    rejectedIds,
+  });
 });
 
 export default router;

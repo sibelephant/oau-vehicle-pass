@@ -18,20 +18,20 @@
     "db:migrate": "turbo run db:migrate -F @oau-vehicle-pass/db --",
     "env:generate": "varlock codegen --path ./apps/server/ && varlock codegen --path ./packages/db/",
     "postinstall": "varlock codegen --path ./apps/server/ && varlock codegen --path ./packages/db/",
-    "auth:generate": "cd apps/server && npm run auth:generate",
-    "db:seed": "cd apps/server && npx tsx src/seed.ts"
+    "auth:generate": "pnpm --dir apps/server auth:generate",
+    "db:seed": "pnpm --dir apps/server exec tsx src/seed.ts"
   },
   "dependencies": {
     "turbo": "^2.10.12",
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@oau-vehicle-pass/config": "*",
+    "@oau-vehicle-pass/config": "workspace:*",
     "@types/node": "^26.4.1",
     "typescript": "^6.0.3",
     "varlock": "1.18.0"
   },
-  "packageManager": "npm@11.19.0",
+  "packageManager": "pnpm@9.0.0",
   "allowScripts": {
     "esbuild": true
   }

@@ -5,6 +5,9 @@ import { betterAuth } from "better-auth";
 import { expo } from "@better-auth/expo";
 import { dash } from "@better-auth/infra";
 import { bearer } from "better-auth/plugins";
+import { getAllowedOrigins, isAllowedOrigin } from "./origins";
+
+export { getAllowedOrigins, isAllowedOrigin } from "./origins";
 
 export type AuthConfig = {
   BETTER_AUTH_URL: string;
@@ -27,28 +30,7 @@ export function createAuth(
     );
   }
 
-  // CORS_ORIGIN may be a single URL or a comma-separated list of URLs
-  const corsOrigins = corsOrigin
-    .split(",")
-    .map((o) => o.trim())
-    .filter(Boolean);
-
-  const allowedOrigins = [
-    ...corsOrigins,
-    // Production origins — always trusted regardless of env var
-    "https://oau-vehicle-pass.vercel.app",
-    // Local development
-    "http://localhost:3000",
-    "http://localhost:3001",
-    "http://localhost:5173",
-    "http://localhost:8081",
-    "http://127.0.0.1:3001",
-    "http://127.0.0.1:3002",
-    "http://127.0.0.1:8081",
-    "http://10.0.2.2:3000",
-    "http://10.0.2.2:8081",
-    ...desktopOrigins,
-  ].filter(Boolean);
+  const allowedOrigins = getAllowedOrigins(corsOrigin, desktopOrigins);
 
   return betterAuth({
     database: drizzleAdapter(database, {
@@ -58,19 +40,8 @@ export function createAuth(
     trustedOrigins: (request?: Request) => {
       const origins = [...allowedOrigins];
 
-      // Extract the origin from the incoming request
       const reqOrigin = request?.headers?.get?.("origin") ?? "";
-
-      // Expo Go and native app custom URL schemes
-      if (
-        reqOrigin.startsWith("exp://") ||
-        reqOrigin.startsWith("oauvehiclepass://")
-      ) {
-        origins.push(reqOrigin);
-      }
-
-      // Allow local network IPs for physical device testing (Expo on LAN)
-      if (/^https?:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$/.test(reqOrigin)) {
+      if (isAllowedOrigin(reqOrigin, corsOrigin, desktopOrigins) && reqOrigin) {
         origins.push(reqOrigin);
       }
 

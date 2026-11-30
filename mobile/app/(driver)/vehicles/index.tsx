@@ -2,6 +2,7 @@ import { vehiclesApi, type Vehicle } from "@/lib/api";
 import { useList } from "@/lib/use-list";
 import {
   ActivityIndicator,
+  Pressable,
   RefreshControl,
   ScrollView,
   Text,
@@ -79,7 +80,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 export default function VehiclesListScreen() {
-  const { data: vehicles, loading, refreshing, onRefresh } =
+  const { data: vehicles, loading, refreshing, error, onRefresh, reload } =
     useList(vehiclesApi.myVehicles);
 
   return (
@@ -103,6 +104,16 @@ export default function VehiclesListScreen() {
 
       {loading ? (
         <ActivityIndicator color="#d4af37" className="py-16" />
+      ) : error && vehicles.length === 0 ? (
+        <View className="items-center py-20">
+          <Text className="text-red-400 text-center mb-4">{error}</Text>
+          <Pressable
+            onPress={reload}
+            className="px-5 py-3 rounded-xl bg-[#d4af37]"
+          >
+            <Text className="text-[#001633] font-bold">Try again</Text>
+          </Pressable>
+        </View>
       ) : vehicles.length === 0 ? (
         <View className="items-center py-20">
           <Text className="text-5xl mb-4">🚗</Text>

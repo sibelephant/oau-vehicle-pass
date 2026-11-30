@@ -134,7 +134,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     throw new Error(errorDetail);
   }
 
-  return response.json();
+  const json: unknown = await response.json();
+  if (json === null || typeof json === "undefined") {
+    throw new Error("API returned an invalid JSON response");
+  }
+  return json as T;
 }
 
 export const api = {

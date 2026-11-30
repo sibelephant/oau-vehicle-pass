@@ -212,9 +212,16 @@ export const offlineGate = {
     const queue = read<OfflineAccessLog[]>("pending-logs", []);
     if (!queue.length) return 0;
     try {
-      const { syncedCount } = await gateApi.syncOfflineLogs(queue);
-      if (syncedCount > 0) file("pending-logs").delete();
-      return syncedCount;
+      const response = await gateApi.syncOfflineLogs(queue);
+      const syncedIds = new Set(
+        Array.isArray(response.syncedIds)
+          ? response.syncedIds.filter((id): id is string => typeof id === "string")
+          : [],
+      );
+      if (syncedIds.size > 0) {
+        write("pending-logs", queue.filter((item) => !syncedIds.has(item.id)));
+      }
+      return syncedIds.size;
     } catch {
       // Still offline, will retry next sync
       return 0;

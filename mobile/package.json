@@ -12,7 +12,7 @@
     "test": "node test/offline-gate.test.mjs"
   },
   "dependencies": {
-    "@better-auth/expo": "^1.7.5",
+    "@better-auth/expo": "1.7.5",
     "better-auth": "^1.7.5",
     "expo": "^57.0.0",
     "expo-camera": "^57.0.5",

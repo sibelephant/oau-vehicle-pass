@@ -56,7 +56,8 @@ function LogItem({ log }: { log: AccessLog }) {
 
 export default function GateLogScreen() {
   const router = useRouter();
-  const { data: logs, loading, refreshing, onRefresh } = useList(gateApi.todayLog);
+  const { data: logs, loading, refreshing, error, onRefresh, reload } =
+    useList(gateApi.todayLog);
 
   const granted = logs.filter((l) => l.decision === "granted").length;
   const denied = logs.filter((l) => l.decision === "denied").length;
@@ -117,6 +118,16 @@ export default function GateLogScreen() {
 
         {loading ? (
           <ActivityIndicator color="#d4af37" className="py-16" />
+        ) : error && logs.length === 0 ? (
+          <View className="bg-[#002147] border border-[#0d3366] rounded-2xl p-8 items-center py-16">
+            <Text className="text-red-400 text-center mb-4">{error}</Text>
+            <Pressable
+              onPress={reload}
+              className="px-5 py-3 rounded-xl bg-[#d4af37]"
+            >
+              <Text className="text-[#001633] font-bold">Try again</Text>
+            </Pressable>
+          </View>
         ) : logs.length === 0 ? (
           <View className="bg-[#002147] border border-[#0d3366] rounded-2xl p-8 items-center py-16">
             <Text className="text-4xl mb-3">📋</Text>

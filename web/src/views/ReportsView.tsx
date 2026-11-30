@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React from "react";
 import {
   BarChart3,
   Calendar,
@@ -17,197 +17,17 @@ import {
   TrendingUp,
   AlertTriangle,
 } from "lucide-react";
-import {
-  api,
-  type TrafficSummary,
-  type PeakHourItem,
-  type DailyTrendItem,
-  type UnauthorizedStatItem,
-  type AccessLogItem,
-} from "../lib/api";
-
-type DatePreset = "today" | "7d" | "30d" | "all";
+import { useReportsData, type DatePreset } from "./useReportsData";
 
 export const ReportsView: React.FC = () => {
-  // Filters state
-  const [preset, setPreset] = useState<DatePreset>("today");
-  const [dateFrom, setDateFrom] = useState<string>(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return today.toISOString().split("T")[0];
-  });
-  const [dateTo, setDateTo] = useState<string>(() => {
-    return new Date().toISOString().split("T")[0];
-  });
-  const [channelFilter, setChannelFilter] = useState<string>("");
-  const [decisionFilter, setDecisionFilter] = useState<string>("");
-  const [searchQuery, setSearchQuery] = useState<string>("");
-
-  // Data state
-  const [loading, setLoading] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [summary, setSummary] = useState<TrafficSummary>({
-    totalEntries: 0,
-    totalGranted: 0,
-    totalDenied: 0,
-    qrCount: 0,
-    anprCount: 0,
-    manualCount: 0,
-    peakHour: null,
-    peakHourCount: 0,
-  });
-  const [peakHours, setPeakHours] = useState<PeakHourItem[]>([]);
-  const [dailyTrends, setDailyTrends] = useState<DailyTrendItem[]>([]);
-  const [unauthorizedStats, setUnauthorizedStats] = useState<UnauthorizedStatItem[]>([]);
-  const [logs, setLogs] = useState<AccessLogItem[]>([]);
-  const [totalLogsCount, setTotalLogsCount] = useState<number>(0);
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const pageSize = 15;
-  const [chartViewMode, setChartViewMode] = useState<"decision" | "channel">("decision");
-  const [error, setError] = useState<string | null>(null);
-
-  // Apply preset dates
-  const handlePresetChange = (selected: DatePreset) => {
-    setPreset(selected);
-    setCurrentPage(1);
-    const now = new Date();
-    if (selected === "today") {
-      const todayStr = now.toISOString().split("T")[0];
-      setDateFrom(todayStr);
-      setDateTo(todayStr);
-    } else if (selected === "7d") {
-      const d = new Date();
-      d.setDate(d.getDate() - 7);
-      setDateFrom(d.toISOString().split("T")[0]);
-      setDateTo(now.toISOString().split("T")[0]);
-    } else if (selected === "30d") {
-      const d = new Date();
-      d.setDate(d.getDate() - 30);
-      setDateFrom(d.toISOString().split("T")[0]);
-      setDateTo(now.toISOString().split("T")[0]);
-    } else {
-      setDateFrom("");
-      setDateTo("");
-    }
-  };
-
-  const fetchReports = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const fromParam = dateFrom ? `${dateFrom}T00:00:00.000Z` : undefined;
-      const toParam = dateTo ? `${dateTo}T23:59:59.999Z` : undefined;
-
-      const [sumRes, peakRes, trendRes, unauthRes, logRes] = await Promise.all([
-        api.getSummary(fromParam, toParam),
-        api.getPeakHours(fromParam, toParam),
-        api.getDailyTrends(fromParam, toParam),
-        api.getUnauthorizedStats(fromParam, toParam),
-        api.getAccessLog({
-          from: fromParam,
-          to: toParam,
-          channel: channelFilter || undefined,
-          decision: decisionFilter || undefined,
-          page: currentPage,
-          limit: pageSize,
-        }),
-      ]);
-
-      setSummary(sumRes.data);
-      setPeakHours(peakRes.data || []);
-      setDailyTrends(trendRes.data || []);
-      setUnauthorizedStats(unauthRes.data || []);
-      setLogs(logRes.data || []);
-      setTotalLogsCount(logRes.total ?? logRes.data?.length ?? 0);
-    } catch (err: any) {
-      setError(err?.message || "Failed to load telemetry and reporting data");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchReports();
-  }, [dateFrom, dateTo, channelFilter, decisionFilter, currentPage]);
-
-  // Client-side search filtering on current logs page
-  const filteredLogs = useMemo(() => {
-    if (!searchQuery.trim()) return logs;
-    const q = searchQuery.toLowerCase().trim();
-    return logs.filter(
-      (item) =>
-        item.log.plateNumber?.toLowerCase().includes(q) ||
-        item.vehicle?.ownerName?.toLowerCase().includes(q) ||
-        item.officerName?.toLowerCase().includes(q) ||
-        item.log.overrideReason?.toLowerCase().includes(q),
-    );
-  }, [logs, searchQuery]);
-
-  // Export filtered logs to CSV
-  const handleExportCSV = async () => {
-    setExporting(true);
-    try {
-      const fromParam = dateFrom ? `${dateFrom}T00:00:00.000Z` : undefined;
-      const toParam = dateTo ? `${dateTo}T23:59:59.999Z` : undefined;
-
-      // Fetch up to 1000 records for the export
-      const exportRes = await api.getAccessLog({
-        from: fromParam,
-        to: toParam,
-        channel: channelFilter || undefined,
-        decision: decisionFilter || undefined,
-        page: 1,
-        limit: 1000,
-      });
-
-      const exportData = exportRes.data || [];
-      if (exportData.length === 0) {
-        alert("No records available to export for the selected filters.");
-        return;
-      }
-
-      const headers = [
-        "Timestamp",
-        "Plate Number",
-        "Decision",
-        "Channel",
-        "Vehicle Category",
-        "Owner Name",
-        "Officer Name",
-        "Reason / Notes",
-      ];
-
-      const csvRows = exportData.map((row) => [
-        `"${new Date(row.log.timestamp).toLocaleString("en-GB")}"`,
-        `"${row.log.plateNumber || row.vehicle?.plateNumber || "N/A"}"`,
-        `"${row.log.decision.toUpperCase()}"`,
-        `"${row.log.channel.toUpperCase()}"`,
-        `"${row.vehicle?.category || "Unknown"}"`,
-        `"${row.vehicle?.ownerName || "N/A"}"`,
-        `"${row.officerName || "System / Auto"}"`,
-        `"${(row.log.overrideReason || "").replace(/"/g, '""')}"`,
-      ]);
-
-      const csvContent =
-        "data:text/csv;charset=utf-8," +
-        [headers.join(","), ...csvRows.map((r) => r.join(","))].join("\n");
-
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute(
-        "download",
-        `oau-gate-access-report-${dateFrom || "all"}-to-${dateTo || "all"}.csv`,
-      );
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (err: any) {
-      alert("Failed to generate CSV export: " + (err?.message || "Unknown error"));
-    } finally {
-      setExporting(false);
-    }
-  };
+  const {
+    preset, dateFrom, dateTo, channelFilter, decisionFilter, searchQuery,
+    setPreset, setDateFrom, setDateTo, setChannelFilter, setDecisionFilter, setSearchQuery,
+    loading, exporting, summary, peakHours, dailyTrends, unauthorizedStats,
+    filteredLogs, totalLogsCount, currentPage, setCurrentPage, chartViewMode,
+    setChartViewMode, error, pageSize, handlePresetChange, fetchReports,
+    handleExportCSV,
+  } = useReportsData();
 
   const grantRate =
     summary.totalEntries > 0
